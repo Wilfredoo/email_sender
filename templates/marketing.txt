@@ -1,0 +1,22 @@
+🚀 {{ title | default('Exciting News!') }}
+
+Hi {{ name | default('Friend') }},
+
+{{ opening | default('We have some exciting news to share with you!') }}
+
+✨ {{ main_message | default('Our latest product/service is now available and we think you\'ll love it.') }}
+
+🔥 Key benefits:
+• {{ benefit1 | default('Amazing feature #1') }}
+• {{ benefit2 | default('Incredible benefit #2') }}
+• {{ benefit3 | default('Outstanding value #3') }}
+
+{{ call_to_action | default('Don\'t miss out - check it out today!') }}
+
+{% if link %}👉 {{ link }}{% endif %}
+
+Best regards,
+{{ sender_name }}
+
+---
+P.S. {{ ps_message | default('Thank you for being an amazing part of our community!') }}

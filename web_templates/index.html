@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Send Emails - Personal GMass{% endblock %}
+
+{% block content %}
+<div id="email-form">
+    <h2><span class="emoji">📋</span>Email Recipients</h2>
+    
+    <div class="form-group">
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+            <input type="file" id="file-upload" accept=".txt,.csv" style="display: none;">
+            <button type="button" class="btn btn-secondary" onclick="document.getElementById('file-upload').click()">
+                📁 Load from File
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="clearEmails()">
+                🗑️ Clear
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="validateEmails()">
+                ✅ Validate
+            </button>
+            <span id="email-count" style="align-self: center; font-weight: bold; color: #666;">0 emails</span>
+        </div>
+        
+        <textarea id="email-list" rows="8" placeholder="Paste email addresses here (one per line):
+
+example1@email.com
+example2@email.com
+contact@company.com
+
+# Lines starting with # are comments and will be ignored"></textarea>
+    </div>
+    
+    <h2><span class="emoji">📝</span>Subject</h2>
+    <div class="form-group">
+        <input type="text" id="subject" placeholder="Enter your email subject">
+    </div>
+    
+    <h2><span class="emoji">✉️</span>Message</h2>
+    <div class="form-group">
+        <textarea id="message" rows="12" placeholder="Write your email message here...
+
+You can use plain text or HTML."></textarea>
+    </div>
+    
+    <h2><span class="emoji">⚙️</span>Settings</h2>
+    <div style="display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap;">
+        <div class="form-group" style="flex: 0 0 150px;">
+            <label for="delay">Delay (seconds):</label>
+            <input type="number" id="delay" value="2" min="1" max="60">
+        </div>
+        <div class="form-group" style="align-self: end;">
+            <label>
+                <input type="checkbox" id="html" style="width: auto; margin-right: 8px;">
+                Send as HTML
+            </label>
+        </div>
+    </div>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 30px;">
+        <button type="button" class="btn" onclick="sendEmails()" id="send-btn">
+            🚀 Send Emails
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="testEmail()">
+            🧪 Test Email
+        </button>
+    </div>
+</div>
+
+<div id="progress-section" style="display: none;">
+    <div class="progress-container">
+        <h3><span class="emoji">📊</span>Sending Progress</h3>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div id="progress-text">Preparing to send...</div>
+        <div class="log-container" id="log-container"></div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let isUploading = false;
+    let isSending = false;
+    
+    // File upload handler
+    document.getElementById('file-upload').addEventListener('change', function(e) {
+        if (e.target.files.length > 0 && !isUploading) {
+            uploadEmailFile(e.target.files[0]);
+        }
+    });
+    
+    // Email list change handler
+    document.getElementById('email-list').addEventListener('input', updateEmailCount);
+    
+    // Auto-update email count on page load
+    updateEmailCount();
+    
+    function uploadEmailFile(file) {
+        if (isUploading) return;
+        
+        isUploading = true;
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        fetch('/upload_emails', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('email-list').value = data.emails;
+                updateEmailCount();
+                showAlert(`Loaded ${data.count} emails from ${file.name}`, 'success');
+            } else {
+                showAlert(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showAlert('Error uploading file: ' + error, 'error');
+        })
+        .finally(() => {
+            isUploading = false;
+            document.getElementById('file-upload').value = '';
+        });
+    }
+    
+    function updateEmailCount() {
+        const text = document.getElementById('email-list').value;
+        const lines = text.split('\n').filter(line => {
+            const trimmed = line.trim();
+            return trimmed && !trimmed.startsWith('#') && trimmed.includes('@');
+        });
+        document.getElementById('email-count').textContent = `${lines.length} emails`;
+    }
+    
+    function clearEmails() {
+        document.getElementById('email-list').value = '';
+        updateEmailCount();
+    }
+    
+    function validateEmails() {
+        const emails = getEmailList();
+        if (emails.length > 0) {
+            showAlert(`Found ${emails.length} valid email addresses.`, 'success');
+        } else {
+            showAlert('No valid email addresses found.', 'warning');
+        }
+    }
+    
+    function getEmailList() {
+        const text = document.getElementById('email-list').value;
+        return text.split('\n').filter(line => {
+            const trimmed = line.trim();
+            return trimmed && !trimmed.startsWith('#') && trimmed.includes('@');
+        });
+    }
+    
+    function testEmail() {
+        if (isSending) return;
+        
+        fetch('/test_email', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert(data.message, 'success');
+            } else {
+                showAlert(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showAlert('Error: ' + error, 'error');
+        });
+    }
+    
+    function sendEmails() {
+        if (isSending) return;
+        
+        const emails = getEmailList();
+        const subject = document.getElementById('subject').value.trim();
+        const message = document.getElementById('message').value.trim();
+        
+        // Validate inputs
+        if (emails.length === 0) {
+            showAlert('Please add at least one valid email address.', 'error');
+            return;
+        }
+        
+        if (!subject) {
+            showAlert('Please enter a subject.', 'error');
+            return;
+        }
+        
+        if (!message) {
+            showAlert('Please enter a message.', 'error');
+            return;
+        }
+        
+        // Confirm sending
+        if (!confirm(`Send email to ${emails.length} recipients?\n\nSubject: ${subject}\n\nThis action cannot be undone.`)) {
+            return;
+        }
+        
+        // Start sending
+        isSending = true;
+        document.getElementById('send-btn').disabled = true;
+        document.getElementById('send-btn').textContent = 'Sending...';
+        document.getElementById('progress-section').style.display = 'block';
+        
+        const formData = new FormData();
+        formData.append('email_list', emails.join('\n'));
+        formData.append('subject', subject);
+        formData.append('message', message);
+        formData.append('delay', document.getElementById('delay').value);
+        if (document.getElementById('html').checked) {
+            formData.append('html', '1');
+        }
+        
+        fetch('/send_email', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                startProgressMonitoring();
+            } else {
+                showAlert(data.error, 'error');
+                resetSendButton();
+            }
+        })
+        .catch(error => {
+            showAlert('Error: ' + error, 'error');
+            resetSendButton();
+        });
+    }
+    
+    function startProgressMonitoring() {
+        const interval = setInterval(() => {
+            fetch('/progress')
+            .then(response => response.json())
+            .then(data => {
+                updateProgress(data);
+                
+                if (!data.is_sending) {
+                    clearInterval(interval);
+                    resetSendButton();
+                    
+                    // Show final results
+                    const total = data.total_count;
+                    const sent = data.sent_count;
+                    const failed = data.failed_emails.length;
+                    
+                    let message = `Sending completed!\n\nTotal emails: ${total}\nSent successfully: ${sent}\nFailed: ${failed}`;
+                    
+                    if (failed > 0) {
+                        message += `\n\nFailed emails:\n${data.failed_emails.join('\n')}`;
+                    }
+                    
+                    showAlert(message, sent > 0 ? 'success' : 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error checking progress:', error);
+                clearInterval(interval);
+                resetSendButton();
+            });
+        }, 1000);
+    }
+    
+    function updateProgress(data) {
+        const percentage = data.total_count > 0 ? (data.sent_count + data.failed_emails.length) / data.total_count * 100 : 0;
+        document.getElementById('progress-fill').style.width = percentage + '%';
+        
+        if (data.is_sending && data.current_email) {
+            document.getElementById('progress-text').textContent = 
+                `Sending to: ${data.current_email} (${data.sent_count + data.failed_emails.length}/${data.total_count})`;
+        } else if (!data.is_sending) {
+            document.getElementById('progress-text').textContent = 'Sending complete';
+        }
+        
+        // Update log
+        const logContainer = document.getElementById('log-container');
+        logContainer.innerHTML = data.log_messages.slice(-20).join('\n');
+        logContainer.scrollTop = logContainer.scrollHeight;
+    }
+    
+    function resetSendButton() {
+        isSending = false;
+        document.getElementById('send-btn').disabled = false;
+        document.getElementById('send-btn').textContent = '🚀 Send Emails';
+    }
+    
+    function showAlert(message, type) {
+        // Remove existing alerts
+        const existingAlerts = document.querySelectorAll('.alert');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        // Create new alert
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type}`;
+        alert.textContent = message;
+        
+        // Insert at top of content
+        const content = document.querySelector('.content');
+        content.insertBefore(alert, content.firstChild);
+        
+        // Auto-remove after 5 seconds for success messages
+        if (type === 'success') {
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+    }
+</script>
+{% endblock %}

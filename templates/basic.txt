@@ -1,0 +1,11 @@
+Subject: {{ subject | default('Hello') }}
+
+Hi {{ name | default('there') }},
+
+I hope this email finds you well.
+
+{{ message | default('This is a personalized email sent using Personal GMass.') }}
+
+Best regards,
+{{ sender_name }}
+{{ sender_email }}

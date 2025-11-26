@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Personal GMass{% endblock %}
+
+{% block content %}
+<h2><span class="emoji">📡</span>SMTP Configuration</h2>
+
+<form action="/save_settings" method="POST">
+    <div class="form-group">
+        <label for="smtp_server">SMTP Server:</label>
+        <input type="text" id="smtp_server" name="smtp_server" value="{{ config.SMTP_SERVER or '' }}" 
+               placeholder="smtp.gmail.com">
+    </div>
+    
+    <div class="form-group">
+        <label for="smtp_port">Port:</label>
+        <input type="text" id="smtp_port" name="smtp_port" value="{{ config.SMTP_PORT or '' }}" 
+               placeholder="587">
+    </div>
+    
+    <div class="form-group">
+        <label for="email_address">Email Address:</label>
+        <input type="email" id="email_address" name="email_address" value="{{ config.EMAIL_ADDRESS or '' }}" 
+               placeholder="your.email@gmail.com">
+    </div>
+    
+    <div class="form-group">
+        <label for="email_password">App Password:</label>
+        <input type="password" id="email_password" name="email_password" value="{{ config.EMAIL_PASSWORD or '' }}" 
+               placeholder="Your app-specific password">
+    </div>
+    
+    <div class="form-group">
+        <label for="sender_name">Sender Name:</label>
+        <input type="text" id="sender_name" name="sender_name" value="{{ config.SENDER_NAME or '' }}" 
+               placeholder="Your Name">
+    </div>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 30px;">
+        <button type="submit" class="btn">
+            💾 Save Settings
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="testConnection()">
+            🧪 Test Connection
+        </button>
+    </div>
+</form>
+
+<div class="alert alert-warning">
+    <h3><span class="emoji">ℹ️</span>Setup Instructions</h3>
+    <ol>
+        <li><strong>For Gmail:</strong>
+            <ul>
+                <li>SMTP Server: smtp.gmail.com</li>
+                <li>Port: 587</li>
+                <li>Enable 2-Factor Authentication</li>
+                <li>Create an App Password (not your regular password)</li>
+            </ul>
+        </li>
+        <li><strong>For Zoho:</strong>
+            <ul>
+                <li>SMTP Server: smtp.zoho.com (or smtp.zoho.eu for Europe)</li>
+                <li>Port: 587</li>
+                <li>Use your regular password or create an App Password</li>
+            </ul>
+        </li>
+        <li><strong>Test the connection before sending emails</strong></li>
+        <li><strong>Keep your credentials secure and never share them</strong></li>
+    </ol>
+</div>
+
+<script>
+    function testConnection() {
+        // Save current values temporarily for testing
+        const formData = new FormData();
+        formData.append('smtp_server', document.getElementById('smtp_server').value);
+        formData.append('smtp_port', document.getElementById('smtp_port').value);
+        formData.append('email_address', document.getElementById('email_address').value);
+        formData.append('email_password', document.getElementById('email_password').value);
+        formData.append('sender_name', document.getElementById('sender_name').value);
+        
+        // First save settings, then test
+        fetch('/save_settings', {
+            method: 'POST',
+            body: formData
+        })
+        .then(() => {
+            // Now test the connection
+            return fetch('/test_email', {
+                method: 'POST'
+            });
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert(data.message + ' Check your inbox.', 'success');
+            } else {
+                showAlert('Test failed: ' + data.error, 'error');
+            }
+        })
+        .catch(error => {
+            showAlert('Error testing connection: ' + error, 'error');
+        });
+    }
+    
+    function showAlert(message, type) {
+        // Remove existing alerts
+        const existingAlerts = document.querySelectorAll('.alert:not(.alert-warning)');
+        existingAlerts.forEach(alert => alert.remove());
+        
+        // Create new alert
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type}`;
+        alert.textContent = message;
+        
+        // Insert at top of content
+        const content = document.querySelector('.content');
+        content.insertBefore(alert, content.firstChild);
+        
+        // Auto-remove success messages
+        if (type === 'success') {
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+    }
+</script>
+{% endblock %}
