@@ -1,12 +1,25 @@
-.PHONY: run start stop clean
+.PHONY: run start stop clean commercial simple
 
-# Start the email sender
+# Start the simple email sender
 run:
 	@echo "🚀 Starting Simple Email Sender..."
 	@./venv/bin/python simple.py
 
+# Start the simple email sender with personalization (no auth)
+personal:
+	@echo "🚀 Starting Simple Email Sender with Personalization..."
+	@./venv/bin/python simple_personal.py
+
+# Start the commercial version with authentication
+commercial:
+	@echo "🚀 Starting Commercial Email Sender with Authentication..."
+	@./venv/bin/python commercial.py
+
 # Same as run
 start: run
+
+# Run simple version
+simple: run
 
 # Stop any running python processes
 stop:
@@ -26,13 +39,16 @@ install:
 
 # Show help
 help:
-	@echo "📧 Simple Email Sender Commands:"
+	@echo "📧 Email Sender Commands:"
 	@echo ""
-	@echo "  make run    - Start the email sender"
-	@echo "  make start  - Same as run"
-	@echo "  make stop   - Stop the email sender"
-	@echo "  make clean  - Clean temporary files"
-	@echo "  make install- Install dependencies"
-	@echo "  make help   - Show this help"
+	@echo "  make simple     - Start the simple email sender (basic)"
+	@echo "  make personal   - Start with personalization (no registration)"
+	@echo "  make commercial - Start the commercial version (multi-user)"
+	@echo "  make run        - Same as simple"
+	@echo "  make start      - Same as simple"
+	@echo "  make stop       - Stop the email sender"
+	@echo "  make clean      - Clean temporary files"
+	@echo "  make install    - Install dependencies"
+	@echo "  make help       - Show this help"
 	@echo ""
-	@echo "After running 'make run', open: http://localhost:5000"
+	@echo "After running, open: http://localhost:5000"

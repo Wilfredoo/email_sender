@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Send Campaign - GMass Pro{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>📤 Send Email Campaign</h1>
+    <p style="color: #666; margin-bottom: 2rem;">
+        Create and send your email campaign to multiple recipients
+    </p>
+    
+    <form method="POST">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.recipients.label(class="form-label") }}
+            {{ form.recipients(class="form-control", rows="8", 
+                placeholder="john@example.com\njane@example.com\ncontact@company.com") }}
+            <small style="color: #666;">Enter one email address per line</small>
+            {% if form.recipients.errors %}
+                <div class="alert alert-danger">{{ form.recipients.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.subject.label(class="form-label") }}
+            {{ form.subject(class="form-control", placeholder="Your email subject") }}
+            {% if form.subject.errors %}
+                <div class="alert alert-danger">{{ form.subject.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.message.label(class="form-label") }}
+            {{ form.message(class="form-control", rows="12", 
+                placeholder="Write your email message here...") }}
+            {% if form.message.errors %}
+                <div class="alert alert-danger">{{ form.message.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn" style="flex: 1;">
+                🚀 Send Campaign
+            </button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h3>💡 Tips for Better Email Delivery</h3>
+    <ul style="color: #666; line-height: 1.6;">
+        <li>Keep your subject line clear and engaging</li>
+        <li>Personalize your message when possible</li>
+        <li>Avoid spam words like "FREE", "URGENT", excessive caps</li>
+        <li>Include an unsubscribe option for compliance</li>
+        <li>Test with a small group first for important campaigns</li>
+    </ul>
+</div>
+
+<script>
+// Real-time email count
+document.addEventListener('DOMContentLoaded', function() {
+    const recipientsField = document.getElementById('recipients');
+    const label = recipientsField.previousElementSibling;
+    
+    function updateCount() {
+        const emails = recipientsField.value.split('\n')
+            .map(line => line.trim())
+            .filter(line => line.includes('@'));
+        
+        label.textContent = `Email Recipients (${emails.length} valid emails found)`;
+    }
+    
+    recipientsField.addEventListener('input', updateCount);
+    updateCount(); // Initial count
+});
+</script>
+{% endblock %}

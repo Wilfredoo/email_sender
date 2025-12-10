@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - GMass Pro{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Welcome back, {{ current_user.username }}! 👋</h1>
+    <p style="color: #666; margin-top: 0.5rem;">Here's your email marketing overview</p>
+</div>
+
+<div class="stats">
+    <div class="stat-card">
+        <div class="stat-number">{{ campaigns|length }}</div>
+        <div class="stat-label">Total Campaigns</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">
+            {% set total_sent = campaigns|selectattr('sent_count')|map(attribute='sent_count')|sum %}
+            {{ total_sent or 0 }}
+        </div>
+        <div class="stat-label">Emails Sent</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">
+            {% set success_rate = ((total_sent / (campaigns|selectattr('recipient_count')|map(attribute='recipient_count')|sum or 1)) * 100) if total_sent else 0 %}
+            {{ "%.1f"|format(success_rate) }}%
+        </div>
+        <div class="stat-label">Success Rate</div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2>Quick Actions</h2>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+        <a href="{{ url_for('send_campaign') }}" class="btn" style="text-align: center; padding: 2rem;">
+            📧 Send New Campaign
+        </a>
+        <a href="{{ url_for('email_settings') }}" class="btn btn-secondary" style="text-align: center; padding: 2rem;">
+            ⚙️ Email Settings
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Recent Campaigns</h2>
+    
+    {% if campaigns %}
+        {% for campaign in campaigns %}
+        <div class="campaign-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <h3 style="margin: 0;">{{ campaign.subject }}</h3>
+                <span class="campaign-status status-{{ campaign.status }}">{{ campaign.status }}</span>
+            </div>
+            <p style="color: #666; margin: 0.5rem 0;">
+                Sent {{ campaign.sent_count }}/{{ campaign.recipient_count }} emails
+                {% if campaign.failed_count > 0 %}
+                    ({{ campaign.failed_count }} failed)
+                {% endif %}
+            </p>
+            <small style="color: #999;">
+                {{ campaign.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+            </small>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="text-align: center; color: #666; padding: 2rem;">
+            No campaigns yet. <a href="{{ url_for('send_campaign') }}" style="color: #667eea;">Send your first campaign!</a>
+        </p>
+    {% endif %}
+</div>
+{% endblock %}

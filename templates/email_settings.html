@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Email Settings - GMass Pro{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>📧 Email Configuration</h1>
+    <p style="color: #666; margin-bottom: 2rem;">
+        Configure your email account to send campaigns from your own address. 
+        Your credentials are encrypted and stored securely.
+    </p>
+    
+    <form method="POST">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.smtp_server.label(class="form-label") }}
+            {{ form.smtp_server(class="form-control", id="smtp_server") }}
+            {% if form.smtp_server.errors %}
+                <div class="alert alert-danger">{{ form.smtp_server.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.smtp_port.label(class="form-label") }}
+            {{ form.smtp_port(class="form-control", id="smtp_port") }}
+            {% if form.smtp_port.errors %}
+                <div class="alert alert-danger">{{ form.smtp_port.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.email_address.label(class="form-label") }}
+            {{ form.email_address(class="form-control") }}
+            {% if form.email_address.errors %}
+                <div class="alert alert-danger">{{ form.email_address.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.email_password.label(class="form-label") }}
+            {{ form.email_password(class="form-control") }}
+            <small style="color: #666;">
+                For Gmail: Use App Password (not your regular password). 
+                Go to Google Account → Security → 2-Step Verification → App passwords
+            </small>
+            {% if form.email_password.errors %}
+                <div class="alert alert-danger">{{ form.email_password.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.sender_name.label(class="form-label") }}
+            {{ form.sender_name(class="form-control") }}
+            {% if form.sender_name.errors %}
+                <div class="alert alert-danger">{{ form.sender_name.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">
+            💾 Save Email Settings
+        </button>
+    </form>
+</div>
+
+<div class="card">
+    <h3>📋 Email Provider Settings</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+        <div style="padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+            <h4>Gmail</h4>
+            <p><strong>Server:</strong> smtp.gmail.com</p>
+            <p><strong>Port:</strong> 587</p>
+            <p><small>Requires App Password</small></p>
+        </div>
+        <div style="padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+            <h4>Zoho</h4>
+            <p><strong>Server:</strong> smtp.zoho.com</p>
+            <p><strong>Port:</strong> 587</p>
+            <p><small>Use regular password</small></p>
+        </div>
+        <div style="padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+            <h4>Outlook</h4>
+            <p><strong>Server:</strong> smtp.live.com</p>
+            <p><strong>Port:</strong> 587</p>
+            <p><small>Use regular password</small></p>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-update SMTP settings based on provider selection
+document.getElementById('smtp_server').addEventListener('change', function() {
+    const portField = document.getElementById('smtp_port');
+    const value = this.value;
+    
+    const settings = {
+        'smtp.gmail.com': 587,
+        'smtp.zoho.com': 587,
+        'smtp.zoho.eu': 587,
+        'smtp.live.com': 587,
+        'smtp.mail.yahoo.com': 587
+    };
+    
+    if (settings[value]) {
+        portField.value = settings[value];
+    }
+});
+</script>
+{% endblock %}
