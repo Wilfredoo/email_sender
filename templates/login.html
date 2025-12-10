@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Login - GMass Pro{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 2rem auto;">
+    <h2 style="text-align: center; margin-bottom: 2rem;">Welcome Back</h2>
+    
+    <form method="POST">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.email.label(class="form-label") }}
+            {{ form.email(class="form-control") }}
+            {% if form.email.errors %}
+                <div class="alert alert-danger">{{ form.email.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.password.label(class="form-label") }}
+            {{ form.password(class="form-control") }}
+            {% if form.password.errors %}
+                <div class="alert alert-danger">{{ form.password.errors[0] }}</div>
+            {% endif %}
+        </div>
+        
+        <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">
+            Login
+        </button>
+    </form>
+    
+    <p style="text-align: center; margin-top: 2rem;">
+        Don't have an account? <a href="{{ url_for('register') }}" style="color: #667eea;">Register here</a>
+    </p>
+</div>
+{% endblock %}

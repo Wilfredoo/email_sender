@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome - GMass Pro{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align: center; max-width: 800px; margin: 4rem auto;">
+    <h1 style="font-size: 3rem; margin-bottom: 1rem; background: linear-gradient(45deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        📧 GMass Pro
+    </h1>
+    <p style="font-size: 1.25rem; color: #666; margin-bottom: 3rem;">
+        Professional Email Marketing Platform - Send emails from your own account with ease
+    </p>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem; margin: 3rem 0;">
+        <div style="padding: 2rem; border-radius: 10px; background: #f8f9fa;">
+            <h3>🔐 Secure Authentication</h3>
+            <p style="margin-top: 1rem; color: #666;">Create your account and securely store your email credentials</p>
+        </div>
+        <div style="padding: 2rem; border-radius: 10px; background: #f8f9fa;">
+            <h3>📧 Use Your Email</h3>
+            <p style="margin-top: 1rem; color: #666;">Send emails from your own Gmail, Zoho, Outlook account</p>
+        </div>
+        <div style="padding: 2rem; border-radius: 10px; background: #f8f9fa;">
+            <h3>📊 Track Campaigns</h3>
+            <p style="margin-top: 1rem; color: #666;">Monitor your email campaigns and track success rates</p>
+        </div>
+    </div>
+    
+    <div style="margin-top: 3rem;">
+        <a href="{{ url_for('register') }}" class="btn" style="margin-right: 1rem;">Get Started Free</a>
+        <a href="{{ url_for('login') }}" class="btn btn-secondary">Login</a>
+    </div>
+</div>
+{% endblock %}

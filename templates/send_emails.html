@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h1>📧 Send Emails</h1>
+    <p style="color: #666; margin-bottom: 2rem;">
+        Send personalized emails with template variables like {team}, {name}, etc.
+    </p>
+    
+    <!-- Input Method Selection -->
+    <div style="margin-bottom: 2rem; display: flex; gap: 1rem;">
+        <button type="button" class="btn" onclick="showEmailList()" id="emailListBtn">📝 Type Email List</button>
+        <button type="button" class="btn btn-secondary" onclick="showCSVUpload()" id="csvBtn">📁 Upload CSV File</button>
+    </div>
+    
+    <form id="emailForm" onsubmit="sendEmails(event)">
+        <!-- Email List Input -->
+        <div id="emailListMode">
+            <div class="form-group">
+                <label for="emails">Email Addresses (one per line):</label>
+                <textarea id="emails" name="emails" rows="8" placeholder="john@example.com
+jane@example.com
+contact@company.com"></textarea>
+            </div>
+        </div>
+        
+        <!-- CSV Upload -->
+        <div id="csvMode" style="display: none;">
+            <div class="form-group">
+                <label for="csvFile">CSV File (with email, team, name columns):</label>
+                <input type="file" id="csvFile" accept=".csv" onchange="handleCSV(event)" style="padding: 5px;">
+                <small style="color: #666; display: block; margin-top: 5px;">
+                    CSV format: email,team,name<br>
+                    Example: info@agency.com,Casting Agency,John
+                </small>
+            </div>
+            
+            <div class="form-group" id="csvPreview" style="display: none;">
+                <label>CSV Preview (first 5 rows):</label>
+                <div id="csvPreviewContent" style="background: #f5f5f5; padding: 10px; border-radius: 5px; max-height: 150px; overflow-y: auto; font-family: monospace; font-size: 12px;"></div>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label for="subject">Subject:</label>
+            <input type="text" id="subject" name="subject" placeholder="Your email subject" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="message">Message:</label>
+            <textarea id="message" name="message" rows="12" placeholder="Dear team at {team},
+
+I hope this email finds you well.
+
+Use variables like:
+{team} - Team/Agency name
+{name} - Contact name  
+{email} - Email address
+
+Best regards,
+Your name" required></textarea>
+            <small style="color: #666;">Use {team}, {name}, {email} for personalization</small>
+        </div>
+        
+        <button type="submit" id="sendBtn" class="btn" style="width: 100%;">🚀 Send Emails</button>
+    </form>
+    
+    <div id="status" style="margin-top: 20px; padding: 10px; border-radius: 5px; display: none;"></div>
+</div>
+
+<script>
+let csvData = null;
+
+function showEmailList() {
+    document.getElementById('emailListMode').style.display = 'block';
+    document.getElementById('csvMode').style.display = 'none';
+    document.getElementById('emailListBtn').className = 'btn';
+    document.getElementById('csvBtn').className = 'btn btn-secondary';
+    csvData = null;
+}
+
+function showCSVUpload() {
+    document.getElementById('emailListMode').style.display = 'none';
+    document.getElementById('csvMode').style.display = 'block';
+    document.getElementById('emailListBtn').className = 'btn btn-secondary';
+    document.getElementById('csvBtn').className = 'btn';
+}
+
+function handleCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const csv = e.target.result;
+        csvData = parseCSV(csv);
+        showCSVPreview(csvData);
+    };
+    reader.readAsText(file);
+}
+
+function parseCSV(csv) {
+    const lines = csv.split('\n').filter(line => line.trim());
+    if (lines.length < 2) return [];
+    
+    const headers = lines[0].split(',').map(h => h.trim());
+    const data = [];
+    
+    for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim());
+        const row = {};
+        headers.forEach((header, index) => {
+            row[header] = values[index] || '';
+        });
+        data.push(row);
+    }
+    
+    return data;
+}
+
+function showCSVPreview(data) {
+    if (!data || data.length === 0) return;
+    
+    const preview = document.getElementById('csvPreview');
+    const content = document.getElementById('csvPreviewContent');
+    
+    let html = `Found ${data.length} recipients:<br><br>`;
+    const previewData = data.slice(0, 5);
+    
+    previewData.forEach((row, index) => {
+        html += `${index + 1}. Email: ${row.email || 'N/A'}`;
+        if (row.team) html += `, Team: ${row.team}`;
+        if (row.name) html += `, Name: ${row.name}`;
+        html += '<br>';
+    });
+    
+    if (data.length > 5) {
+        html += `<br>... and ${data.length - 5} more recipients`;
+    }
+    
+    content.innerHTML = html;
+    preview.style.display = 'block';
+}
+
+function sendEmails(event) {
+    event.preventDefault();
+    console.log('🚀 Send button clicked - JavaScript function called');
+    
+    const subject = document.getElementById('subject').value.trim();
+    const message = document.getElementById('message').value.trim();
+    
+    if (!subject || !message) {
+        console.log('❌ Missing fields');
+        showStatus('Please fill in subject and message', 'error');
+        return;
+    }
+    
+    let requestData = {
+        subject: subject,
+        message: message
+    };
+    
+    // Check if using CSV or email list
+    if (csvData && csvData.length > 0) {
+        requestData.csv_data = csvData;
+        console.log('📧 Using CSV data:', csvData.length, 'recipients');
+    } else {
+        const emails = document.getElementById('emails').value.trim();
+        if (!emails) {
+            showStatus('Please provide emails or upload a CSV file', 'error');
+            return;
+        }
+        
+        const emailList = emails.split('\n').filter(email => email.trim().includes('@'));
+        if (emailList.length === 0) {
+            showStatus('No valid email addresses found', 'error');
+            return;
+        }
+        
+        requestData.emails = emailList;
+        console.log('📧 Using email list:', emailList.length, 'recipients');
+    }
+    
+    // Disable button
+    const sendBtn = document.getElementById('sendBtn');
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending...';
+    
+    const recipientCount = csvData ? csvData.length : requestData.emails.length;
+    showStatus(`Starting to send to ${recipientCount} recipients...`, 'info');
+    
+    console.log('📤 Sending AJAX request to /send');
+    
+    // Send request
+    fetch('/send', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(requestData)
+    })
+    .then(response => {
+        console.log('📥 Response received:', response);
+        return response.json();
+    })
+    .then(data => {
+        console.log('📊 Response data:', data);
+        if (data.success) {
+            showStatus(data.message, 'success');
+        } else {
+            showStatus('Error: ' + data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('💥 Error:', error);
+        showStatus('Error: ' + error, 'error');
+    })
+    .finally(() => {
+        console.log('🏁 Request finished');
+        sendBtn.disabled = false;
+        sendBtn.textContent = '🚀 Send Emails';
+    });
+}
+
+function showStatus(message, type) {
+    const status = document.getElementById('status');
+    status.textContent = message;
+    status.className = 'alert';
+    if (type === 'success') {
+        status.style.background = '#d4edda';
+        status.style.color = '#155724';
+    } else if (type === 'error') {
+        status.style.background = '#f8d7da';
+        status.style.color = '#721c24';
+    } else {
+        status.style.background = '#d1ecf1';
+        status.style.color = '#0c5460';
+    }
+    status.style.display = 'block';
+    
+    if (type === 'success') {
+        setTimeout(() => status.style.display = 'none', 5000);
+    }
+}
+</script>
+{% endblock %}
