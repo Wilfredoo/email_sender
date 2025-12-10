@@ -5,7 +5,6 @@ import os
 import smtplib
 import csv
 import io
-import time
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from flask import Flask, render_template, request, jsonify
@@ -38,26 +37,11 @@ class SimpleEmailSender:
                 subject = self.replace_variables(subject, variables)
                 message = self.replace_variables(message, variables)
             
-            msg = MIMEMultipart('alternative')
-            
-            # Set headers to improve deliverability
+            msg = MIMEMultipart()
             msg['From'] = f"{self.config['sender_name']} <{self.config['email_address']}>"
             msg['To'] = to_email
             msg['Subject'] = subject
-            msg['Reply-To'] = self.config['email_address']
-            
-            # Add headers to reduce spam likelihood
-            msg['X-Mailer'] = 'Professional Email Client 1.0'
-            msg['X-Priority'] = '3'
-            msg['Message-ID'] = f"<{int(time.time() * 1000)}@{self.config['email_address'].split('@')[1]}>"
-            
-            # Create both plain text and HTML versions
-            text_part = MIMEText(message, 'plain', 'utf-8')
-            html_message = message.replace('\n', '<br>\n')
-            html_part = MIMEText(f'<html><body style="font-family: Arial, sans-serif; line-height: 1.6;">{html_message}</body></html>', 'html', 'utf-8')
-            
-            msg.attach(text_part)
-            msg.attach(html_part)
+            msg.attach(MIMEText(message, 'plain'))
             
             with smtplib.SMTP(self.config['smtp_server'], self.config['smtp_port']) as server:
                 server.starttls()
